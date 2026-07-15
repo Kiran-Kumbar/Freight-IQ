@@ -10,6 +10,9 @@ import { TrucksModule } from './trucks/trucks.module';
 import { DriversModule } from './drivers/drivers.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { HealthModule } from './health/health.module';
+import { AiModule } from './ai/ai.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 // ── Schema imports ────────────────────────────────────────────
 import { User,     UserSchema     } from './schemas/user.schema';
@@ -18,9 +21,15 @@ import { Driver,   DriverSchema   } from './schemas/driver.schema';
 import { Customer, CustomerSchema } from './schemas/customer.schema';
 import { Shipment, ShipmentSchema } from './schemas/shipment.schema';
 import { Invoice,  InvoiceSchema  } from './schemas/invoice.schema';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
+    ThrottlerModule.forRoot([{
+      ttl: 60000,
+      limit: 100,
+    }]),
+    ScheduleModule.forRoot(),
     // ── Config — loads .env, globally available ───────────────
     ConfigModule.forRoot({
       isGlobal:    true,
@@ -60,6 +69,8 @@ import { Invoice,  InvoiceSchema  } from './schemas/invoice.schema';
     DriversModule,
     InvoicesModule,
     AnalyticsModule,
+    AiModule,
+    HealthModule,
     // UsersModule,
     // CustomersModule,
     // InvoicesModule,

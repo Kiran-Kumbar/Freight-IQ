@@ -18,5 +18,6 @@ import { Truck, TruckSchema } from '../schemas/truck.schema';
   ],
   controllers: [AnalyticsController],
   providers: [AnalyticsService],
+  exports: [AnalyticsService],
 })
 export class AnalyticsModule {}

@@ -33,10 +33,10 @@ export class Driver {
   @Prop({ type: GeoPoint, default: null })
   currentLocation: GeoPoint;
 
-  @Prop()
+  @Prop({ select: false })
   aadharNumber: string;
 
-  @Prop()
+  @Prop({ select: false })
   panNumber: string;
 
   @Prop({ default: [] })
@@ -45,10 +45,10 @@ export class Driver {
   @Prop({ default: null })
   emergencyContact: string;
 
-  @Prop({ default: null })
+  @Prop({ default: null, select: false })
   bankAccountNumber: string;
 
-  @Prop({ default: null })
+  @Prop({ default: null, select: false })
   ifscCode: string;
 
   createdAt: Date;

@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import * as cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -11,6 +12,8 @@ async function bootstrap() {
 
   // ── Global prefix ─────────────────────────────────────────
   app.setGlobalPrefix('api/v1');
+
+  app.use(cookieParser());
 
   // ── CORS ─────────────────────────────────────────────────
   const allowedOrigins = [

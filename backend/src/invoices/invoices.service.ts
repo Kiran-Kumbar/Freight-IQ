@@ -1,9 +1,12 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Invoice, InvoiceDocument, InvoiceStatus, InvoiceLineItem } from '../schemas/invoice.schema';
-import { Shipment, ShipmentDocument } from '../schemas/shipment.schema';
+import { Shipment, ShipmentDocument, ShipmentStatus } from '../schemas/shipment.schema';
 import * as PDFDocument from 'pdfkit';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class InvoicesService {
@@ -59,7 +62,28 @@ export class InvoicesService {
       dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000), // 15 days
     });
 
-    return invoice.save();
+    let savedInvoice: InvoiceDocument;
+    try {
+      savedInvoice = await invoice.save();
+    } catch (error: any) {
+      if (error.code === 11000) {
+        const existingInvoice = await this.invoiceModel.findOne({ shipment: shipment._id });
+        if (existingInvoice) return existingInvoice;
+      }
+      throw error;
+    }
+
+    shipment.status = ShipmentStatus.INVOICED;
+    shipment.timeline.push({
+      status: 'INVOICED',
+      timestamp: new Date(),
+      note: 'Invoice generated',
+      updatedBy: undefined,
+      location: ''
+    } as any);
+    await shipment.save();
+
+    return savedInvoice;
   }
 
   async findAll(query: any): Promise<Invoice[]> {
@@ -100,7 +124,11 @@ export class InvoicesService {
   }
 
   async generatePdf(id: string): Promise<Buffer> {
-    const invoice = await this.findOne(id);
+    const invoice = await this.findOne(id) as any;
+    
+    if (invoice.pdfUrl && fs.existsSync(invoice.pdfUrl)) {
+      return fs.readFileSync(invoice.pdfUrl);
+    }
     
     return new Promise((resolve, reject) => {
       try {
@@ -108,7 +136,19 @@ export class InvoicesService {
         const buffers: Buffer[] = [];
         
         doc.on('data', buffers.push.bind(buffers));
-        doc.on('end', () => resolve(Buffer.concat(buffers)));
+        doc.on('end', async () => {
+          const finalBuffer = Buffer.concat(buffers);
+          try {
+            const uploadsDir = path.join(process.cwd(), 'uploads');
+            if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+            const filePath = path.join(uploadsDir, `invoice-${invoice._id}.pdf`);
+            fs.writeFileSync(filePath, finalBuffer);
+            await this.invoiceModel.findByIdAndUpdate(invoice._id, { pdfUrl: filePath });
+          } catch(e) {
+            Logger.error('Failed to cache PDF:', e);
+          }
+          resolve(finalBuffer);
+        });
 
         // Header
         doc.fillColor('#14213D').fontSize(24).text('FreightIQ', 50, 50);
@@ -153,7 +193,7 @@ export class InvoicesService {
 
         let y = tableTop + 30;
         doc.font('Helvetica').fillColor('#14213D');
-        invoice.items.forEach(item => {
+        invoice.items.forEach((item: any) => {
           doc.text(item.description, 50, y);
           doc.text(`Rs. ${item.amount.toLocaleString()}`, 0, y, { align: 'right' });
           y += 20;
@@ -180,5 +220,20 @@ export class InvoicesService {
         reject(err);
       }
     });
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  async handleOverdueInvoices() {
+    const now = new Date();
+    const result = await this.invoiceModel.updateMany(
+      {
+        status: InvoiceStatus.PENDING,
+        dueDate: { $lt: now }
+      },
+      {
+        $set: { status: InvoiceStatus.OVERDUE }
+      }
+    );
+    Logger.log(`Marked ${result.modifiedCount} invoices as OVERDUE`, 'InvoicesService');
   }
 }

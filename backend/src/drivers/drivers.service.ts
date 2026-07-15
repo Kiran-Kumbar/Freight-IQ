@@ -79,6 +79,17 @@ export class DriversService {
     return driver;
   }
 
+  async getSensitiveDetails(id: string): Promise<Driver> {
+    const driver = await this.driverModel.findById(id)
+      .select('+aadharNumber +panNumber +bankAccountNumber +ifscCode')
+      .populate('user', '-password')
+      .exec();
+    if (!driver) {
+      throw new NotFoundException(`Driver with ID ${id} not found`);
+    }
+    return driver;
+  }
+
   async update(id: string, updateDriverDto: UpdateDriverDto): Promise<Driver> {
     const driver = await this.driverModel.findByIdAndUpdate(id, updateDriverDto, { new: true }).exec();
     if (!driver) {

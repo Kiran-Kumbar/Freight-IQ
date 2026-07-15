@@ -10,6 +10,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { UserRole } from '../schemas/user.schema';
 import { Public } from '../auth/roles.decorator';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 @ApiTags('Shipments')
 @Controller('shipments')
@@ -35,6 +36,8 @@ export class ShipmentsController {
 
   @Public()
   @Get('track/:token')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @ApiOperation({ summary: 'Public shipment tracking by token' })
   track(@Param('token') token: string) {
     return this.shipmentsService.findByTrackingToken(token);

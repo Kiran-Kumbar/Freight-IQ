@@ -44,6 +44,13 @@ export class DriversController {
     return this.driversService.findOne(id);
   }
 
+  @Get(':id/sensitive')
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Get a driver including sensitive details' })
+  getSensitiveDetails(@Param('id') id: string) {
+    return this.driversService.getSensitiveDetails(id);
+  }
+
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Update a driver' })

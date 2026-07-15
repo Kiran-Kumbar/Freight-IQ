@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import { randomUUID, randomBytes } from 'crypto';
 
 // ── Sub-documents ─────────────────────────────────────────────
 
@@ -84,7 +85,7 @@ export class Shipment {
   @Prop({
     required: true,
     unique: true,
-    default: () => `SHP-${Date.now().toString(36).toUpperCase()}`,
+    default: () => `SHP-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`,
     trim: true,
   })
   shipmentNumber: string;
@@ -134,7 +135,7 @@ export class Shipment {
 
   @Prop({
     unique: true,
-    default: () => `TRK${Math.random().toString(36).slice(2, 10).toUpperCase()}`,
+    default: () => `TRK-${randomUUID()}`,
   })
   trackingToken: string;            // public-facing token for customer tracking
 
